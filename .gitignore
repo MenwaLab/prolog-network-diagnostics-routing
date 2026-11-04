@@ -1,0 +1,46 @@
+# Entornos virtuales y variables locales
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Python: bytecode y cachés
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Paquetes y artefactos de compilación
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# SWI-Prolog: código compilado y archivos temporales
+*.qlf
+*.po
+*.tmp
+
+# Registros y volcados
+*.log
+*.dump
+
+# Editores e IDE (se pueden añadir configuraciones compartidas deliberadamente)
+.vscode/
+.idea/
+
+# Sistemas operativos
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Entornos de prueba / cobertura
+.tox/
+.nox/

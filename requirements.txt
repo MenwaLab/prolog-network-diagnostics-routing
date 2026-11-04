@@ -1,0 +1,6 @@
+# Janus enlaza Python con SWI-Prolog, SWI-Prolog debe instalarse por separado
+janus-swi
+
+# Dependencias de desarrollo y pruebas
+pytest
+bandit
