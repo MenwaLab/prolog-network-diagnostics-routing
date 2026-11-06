@@ -1,12 +1,9 @@
 :- encoding(utf8).
-% ============================================================================
-% Archivo : prolog/pruebas_ejemplo.pl
-% Función : carga una línea base simulada y escenarios de diagnóstico.
-%
-% No declara hechos resultado/3 estáticos en este módulo. Usa el predicado
-% registrar_resultado/3, que actualiza la base dinámica de conocimientos_red.
+% Este archivo carga una línea base simulada y escenarios de diagnóstico
+
+% No declara hechos resultado/3 estáticos. 
+% Usa el predicado registrar_resultado/3 para actualizar la base dinámica de conocimientos_red.
 % La topología (pc1, r1, enlaces, puerta de enlace) ya está definida allí.
-% ============================================================================
 
 :- module(pruebas_ejemplo,
           [ cargar_pruebas_sanas/0,
@@ -21,7 +18,7 @@ casos_disponibles([sano, dns, dhcp, mtu, enlace_caido, wifi, tcp, tls,
                    http_5xx, ipv6_duplicada, arp_spoofing]).
 
 % cargar_pruebas_sanas/0 deja una base coherente de observaciones saludables.
-% Los estados de los enlaces se limpian; por defecto todos están disponibles.
+% Los estados de los enlaces se limpian(por defecto todos están disponibles)
 cargar_pruebas_sanas :-
     reiniciar_estados,
     maplist(registrar_observacion_sana,
@@ -69,8 +66,8 @@ cargar_pruebas_sanas :-
 registrar_observacion_sana(Prueba-Valor) :-
     registrar_resultado(pc1, Prueba, Valor).
 
-% Cada escenario primero carga la base sana y luego sustituye solo los hechos
-% que cambian. registrar_resultado/3 elimina el valor previo de esa prueba.
+% Cada escenario primero carga la base sana y luego sustituye solo los hechos que cambian.
+% registrar_resultado/3 elimina el valor previo de esa prueba.
 cargar_caso(Caso) :-
     casos_disponibles(Casos),
     (   memberchk(Caso, Casos)
