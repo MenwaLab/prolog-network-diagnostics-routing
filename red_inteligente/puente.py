@@ -66,14 +66,32 @@ class RedInteligente:
         """Ejecuta una consulta constante y devuelve sus bindings."""
         try:
             return janus.query_once(objetivo, entradas)
+
         except janus.PrologError as exc:
+            # str(exc) proporciona el mensaje legible para el usuario
             detalle = str(exc)
-            if any(
-                causa in detalle
-                for causa in ("existence_error", "domain_error", "type_error")
-            ):
-                raise ValueError("La entrada no pertenece al dominio permitido.") from exc
-            raise ErrorRed(f"Error del motor Prolog: {detalle}") from exc
+
+            # repr(exc) proporciona la representación formal del término de error de Prolog, p ej:
+            # error(existence_error(computadora,"pc99"),_)
+            termino_error = repr(exc)
+
+            # Los errores de dominio indican que un argumento no pertenece al conjunto de valores que admite la API Prolog.
+            errores_de_entrada = (
+                "existence_error(",
+                "domain_error(",
+                "type_error("
+            )
+
+            if any(error in termino_error for error in errores_de_entrada):
+                raise ValueError(
+                    "La entrada no pertenece al dominio permitido."
+                ) from exc
+
+            # Los demás errores sí se consideran errores del motor.
+            raise ErrorRed(
+                f"Error del motor Prolog: {detalle}"
+            ) from exc
+        
 
     def dispositivos(self) -> list[dict[str, Any]]:
         respuesta = self._consultar("api_dispositivos(L)")
