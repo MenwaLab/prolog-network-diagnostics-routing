@@ -14,13 +14,13 @@ SWI-Prolog. Python provides a small interface through Janus.
 - Enumerate active simple paths and select the route with the lowest total cost.
 - Re-plan a route after a simulated link failure.
 - Run Prolog unit tests with PlUnit and Python tests with pytest.
+- Use a Tkinter desktop interface
 
 ## Requirements
 
 - SWI-Prolog 9.2 or later (the current stable release is recommended).
 - CPython 3.12.
 - A C compiler if pip needs to build the Janus extension from source.
-- Git.
 
 The Janus Python package is installed with pip, but SWI-Prolog itself must be
 installed separately and be discoverable as `swipl` on `PATH`. For installation
@@ -98,6 +98,4 @@ can run independently.
 
 ## Project status and model limitations
 
-This is an academic prototype using a simulated topology and simulated test
-observations. It does not probe or reconfigure real network equipment. The route
-planner enumerates all simple paths, so its cost grows quickly on large graphs.
+This is an academic prototype using a simulated topology and simulated test observations. It does not probe or reconfigure real network equipment. The route planner enumerates all simple paths, so its cost grows quickly on large graphs.
