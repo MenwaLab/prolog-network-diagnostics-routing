@@ -484,7 +484,8 @@ test(escenario_dhcp_genera_diagnostico,
 test(escenario_enlace_caido_genera_diagnostico,
      [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
     cargar_caso(enlace_caido),
-    tiene_falla(pc1, interrupcion_hacia_gateway).
+    tiene_falla(pc1, interrupcion_hacia_gateway),
+    \+ tiene_falla(pc1, puerta_enlace_incorrecta).
 
 test(rechazar_escenario_desconocido,
      [setup(reiniciar_estados), cleanup(reiniciar_estados),
@@ -541,6 +542,22 @@ test(api_rechaza_valor_incompatible_con_prueba,
      [setup(reiniciar_estados), cleanup(reiniciar_estados),
       throws(error(existence_error(valor, _), _))]) :-
     api_registrar_resultado("pc1", "consulta_dns", "buena").
+
+test(api_casos_ejemplo_devuelve_los_once_escenarios,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    api_casos_ejemplo(Casos),
+    assertion(Casos == [sano, dns, dhcp, mtu, enlace_caido, wifi, tcp, tls,
+                        http_5xx, ipv6_duplicada, arp_spoofing]).
+
+test(api_cargar_escenario_dns,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    api_cargar_caso("dns"),
+    diagnostico(pc1, problema_dns, confirmado, _).
+
+test(api_cargar_escenario_desconocido_se_rechaza,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados),
+      throws(error(existence_error(caso_ejemplo, _), _))]) :-
+    api_cargar_caso("escenario_falso").
 
 test(api_reiniciar_limpia_datos_dinamicos,
      [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
