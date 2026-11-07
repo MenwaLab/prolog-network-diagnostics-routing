@@ -1,8 +1,8 @@
 """Interfaz gráfica Tkinter para el sistema de diagnóstico y rutas.
 
-La interfaz se ocupa de presentar datos y recoger selecciones. El conocimiento,
-las inferencias y la planificación siguen ejecutándose en SWI-Prolog a través
-del puente Janus definido en ``red_inteligente/puente.py``.
+Presentar datos y recoge selecciones. 
+El conocimiento,las inferencias y la planificación siguen ejecutándose en SWI-Prolog a través
+del puente Janus en ``red_inteligente/puente.py``.
 
 Ejecución desde la raíz del repositorio:
     python -m red_inteligente.interfaz
@@ -31,6 +31,7 @@ from red_inteligente.vista_modelo import (
     formatear_evidencias,
     formatear_plan,
     nombre_legible,
+    etiquetas_para_casos,
     valores_para_prueba,
 )
 
@@ -56,6 +57,7 @@ class AplicacionRed:
         ]
         self.catalogo = self.motor.catalogo_pruebas()
         self.capas = self.motor.capas_diagnostico()
+        self.casos = self.motor.casos_ejemplo()
         self.enlaces = self.motor.enlaces()
         self._diagnosticos_actuales: dict[str, dict[str, Any]] = {}
         self._enlaces_por_etiqueta: dict[str, tuple[str, str]] = {}
@@ -64,9 +66,7 @@ class AplicacionRed:
         self._crear_interfaz()
         self._actualizar_tabla_enlaces()
 
-    # ------------------------------------------------------------------
-    # Tema visual: Purple #800080 y Mauve #E0B0FF.
-    # ------------------------------------------------------------------
+    # Tema visual: Purple #800080 y Mauve #E0B0FF
 
     def _configurar_estilos(self) -> None:
         estilo = ttk.Style(self.raiz)
@@ -276,15 +276,52 @@ class AplicacionRed:
             row=0, column=0, sticky="w", pady=(0, 9)
         )
         return tarjeta
-
-    # ------------------------------------------------------------------
+    
     # Pestaña de diagnóstico.
-    # ------------------------------------------------------------------
 
     def _crear_pestana_diagnostico(self) -> None:
         marco = self.pestana_diagnostico
         marco.columnconfigure(0, weight=1)
         marco.rowconfigure(1, weight=1)
+
+        # Selector de escenarios definidos en pruebas_ejemplo.pl
+        tarjeta_escenario = self._crear_tarjeta(
+            marco, "Escenarios predefinidos"
+        )
+        tarjeta_escenario.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        formulario_escenario = ttk.Frame(
+            tarjeta_escenario, style="Card.TFrame"
+        )
+        formulario_escenario.grid(row=1, column=0, sticky="ew")
+        formulario_escenario.columnconfigure(1, weight=1)
+
+        ttk.Label(
+            formulario_escenario,
+            text="Escenario de prueba",
+            style="CardText.TLabel",
+        ).grid(row=0, column=0, sticky="w", padx=(0, 10), pady=6)
+
+        self._casos_por_etiqueta = etiquetas_para_casos(self.casos)
+        etiquetas_casos = list(self._casos_por_etiqueta.keys())
+        self.escenario = tk.StringVar(
+            value=nombre_legible(self.casos[0]) if self.casos else ""
+        )
+        self.combo_escenario = ttk.Combobox(
+            formulario_escenario,
+            textvariable=self.escenario,
+            values=etiquetas_casos,
+            state="readonly",
+            width=28,
+        )
+        self.combo_escenario.grid(
+            row=0, column=1, sticky="ew", padx=(0, 12), pady=6
+        )
+        ttk.Button(
+            formulario_escenario,
+            text="Cargar escenario y diagnosticar",
+            style="Accent.TButton",
+            command=self._cargar_escenario,
+        ).grid(row=0, column=2, sticky="e", pady=6)
 
         tarjeta = self._crear_tarjeta(marco, "Registrar observaciones")
         tarjeta.grid(row=0, column=0, sticky="ew", pady=(0, 12))
@@ -415,6 +452,33 @@ class AplicacionRed:
         self.salida_evidencias = self._crear_area_texto(resultados, altura=4)
         self.salida_evidencias.grid(row=4, column=0, sticky="ew")
 
+    def _cargar_escenario(self) -> None:
+        """Carga un escenario Prolog, refresca la topología y diagnostica."""
+        etiqueta = self.escenario.get()
+        caso = self._casos_por_etiqueta.get(etiqueta)
+        if caso is None:
+            messagebox.showerror(
+                "Escenario inválido",
+                "Selecciona uno de los escenarios disponibles.",
+                parent=self.raiz,
+            )
+            return
+
+        try:
+            self.motor.cargar_caso(caso)
+            self.capa.set("todas")
+            self._limpiar_tabla_diagnosticos()
+            self._mostrar_texto(self.salida_rutas, "")
+            self._actualizar_tabla_enlaces()
+            self._diagnosticar()
+            self.estado_general.set(
+                f"Escenario '{nombre_legible(caso)}' cargado desde Prolog."
+            )
+        except (ValueError, ErrorRed) as exc:
+            messagebox.showerror(
+                "No se pudo cargar el escenario", str(exc), parent=self.raiz
+            )
+
     def _actualizar_valores_prueba(self, _evento: object = None) -> None:
         valores = valores_para_prueba(self.catalogo, self.prueba.get())
         self.combo_valor.configure(values=valores)
@@ -493,9 +557,7 @@ class AplicacionRed:
         )
         self._mostrar_texto(self.salida_evidencias, texto)
 
-    # ------------------------------------------------------------------
-    # Pestaña de planificación de rutas.
-    # ------------------------------------------------------------------
+    # Pestaña de planificación de rutas
 
     def _crear_pestana_rutas(self) -> None:
         marco = self.pestana_rutas
@@ -682,9 +744,7 @@ class AplicacionRed:
         except (ValueError, ErrorRed) as exc:
             messagebox.showerror("Error de planificación", str(exc), parent=self.raiz)
 
-    # ------------------------------------------------------------------
     # Reinicio coordinado de las observaciones y los estados de enlaces.
-    # ------------------------------------------------------------------
 
     def _reiniciar(self) -> None:
         try:
@@ -723,7 +783,6 @@ def main() -> None:
         return
 
     raiz.mainloop()
-
 
 if __name__ == "__main__":
     main()
