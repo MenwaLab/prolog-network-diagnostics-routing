@@ -1,6 +1,5 @@
 """Funciones y constantes de presentación independientes de Tkinter.
 
-Tiene los colores y el formato de los resultados. 
 Al no crear ventanas ni importar Tkinter, sus funciones pueden probarse
 automáticamente (incluso en entornos sin servidor gráfico).
 """
@@ -25,23 +24,19 @@ SUCCESS = "#246B45"
 WARNING = "#8A5200"
 ERROR = "#9B2525"
 
-
 def nombre_legible(valor: str) -> str:
     """Convierte un identificador Prolog en una etiqueta para la interfaz."""
     return valor.replace("_", " ").capitalize()
 
-
 def valores_para_prueba(catalogo: dict[str, list[str]], prueba: str) -> list[str]:
     """Devuelve los valores permitidos de una prueba, o una lista vacía."""
     return list(catalogo.get(prueba, []))
-
 
 def formatear_evidencias(evidencias: list[str]) -> str:
     """Presenta las evidencias de una conclusión en líneas separadas."""
     if not evidencias:
         return "No se registraron evidencias para esta conclusión."
     return "\n".join(f"• {nombre_legible(evidencia)}" for evidencia in evidencias)
-
 
 def formatear_plan(plan: dict[str, Any] | None) -> str:
     """Genera el texto del plan de contingencia devuelto por Prolog."""
@@ -79,3 +74,7 @@ def formatear_plan(plan: dict[str, Any] | None) -> str:
             ]
         )
     return "\n".join(lineas)
+
+def etiquetas_para_casos(casos: list[str]) -> dict[str, str]:
+    """Mapea las etiquetas visibles de escenarios a sus átomos Prolog."""
+    return {nombre_legible(caso): caso for caso in casos}
