@@ -1,7 +1,7 @@
 """Pruebas de la capa de presentación sin abrir una ventana gráfica.
 
-Estas pruebas validan los datos y formatos usados por Tkinter. No requieren
-DISPLAY/WSLg, pero CI instala python3-tk para comprobar que el módulo gráfico
+Validan los datos y formatos usados por Tkinter. 
+No necesitan DISPLAY/WSLg, pero CI instala python3-tk para comprobar que el módulo gráfico
 está disponible en el entorno.
 """
 
@@ -16,18 +16,16 @@ from red_inteligente.vista_modelo import (
     formatear_plan,
     nombre_legible,
     valores_para_prueba,
+    etiquetas_para_casos,
 )
-
 
 def test_paleta_visual_solicitada() -> None:
     assert PURPLE == "#800080"
     assert MAUVE == "#E0B0FF"
 
-
 def test_tkinter_esta_disponible_sin_crear_ventana() -> None:
     # Importar tkinter no crea una ventana ni necesita servidor gráfico.
     assert tkinter.TclVersion >= 8.6
-
 
 def test_modulo_interfaz_se_importa_sin_abrir_ventana() -> None:
     # La ventana solo se crea al ejecutar main(), nunca al importar el módulo.
@@ -36,10 +34,8 @@ def test_modulo_interfaz_se_importa_sin_abrir_ventana() -> None:
     assert callable(interfaz.main)
     assert callable(interfaz.AplicacionRed)
 
-
 def test_nombre_legible() -> None:
     assert nombre_legible("problema_certificado_tls") == "Problema certificado tls"
-
 
 def test_valores_para_prueba_existente() -> None:
     catalogo = {"consulta_dns": ["correcto", "fallido", "lento"]}
@@ -49,20 +45,16 @@ def test_valores_para_prueba_existente() -> None:
         "lento",
     ]
 
-
 def test_valores_para_prueba_desconocida() -> None:
     assert valores_para_prueba({}, "prueba_inexistente") == []
-
 
 def test_formatear_evidencias() -> None:
     assert formatear_evidencias(
         ["conectividad_ip_correcta", "resolucion_dns_fallida"]
     ) == "• Conectividad ip correcta\n• Resolucion dns fallida"
 
-
 def test_formatear_evidencias_vacias() -> None:
     assert "No se registraron evidencias" in formatear_evidencias([])
-
 
 def test_formatear_plan_reencaminado() -> None:
     plan = {
@@ -77,7 +69,6 @@ def test_formatear_plan_reencaminado() -> None:
     assert "r1 → r3 → r2 → dns1" in texto
     assert "Coste actual: 6" in texto
 
-
 def test_formatear_plan_sin_ruta() -> None:
     plan = {
         "estado": "sin_ruta",
@@ -91,6 +82,13 @@ def test_formatear_plan_sin_ruta() -> None:
     assert "Ruta actual: no disponible" in texto
     assert "Coste actual: 0" not in texto
 
-
 def test_formatear_plan_none() -> None:
     assert "No existe una ruta" in formatear_plan(None)
+
+def test_etiquetas_para_escenarios() -> None:
+    casos = ["sano", "http_5xx", "ipv6_duplicada"]
+    assert etiquetas_para_casos(casos) == {
+        "Sano": "sano",
+        "Http 5xx": "http_5xx",
+        "Ipv6 duplicada": "ipv6_duplicada",
+    }
