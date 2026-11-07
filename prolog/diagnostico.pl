@@ -172,14 +172,18 @@ diagnostico(Host, mascara_subred_incorrecta, posible,
     resultado(Host, vecino_remoto_en_subred, detectado),
     resultado(Host, ping_gateway, fallido).
 
-% 4.9 Vecinos locales accesibles, pero el gateway configurado no responde:
+% 4.9 Vecinos locales accesibles, pero el gateway no responde aun cuando
+% existe una ruta activa hacia él. Si la ruta está caída, se informa la
+% interrupción de conectividad y no se atribuye al gateway.
+
 diagnostico(Host, puerta_enlace_incorrecta, posible,
             [ip_asignada,
              ping_vecino_local_correcto,
-             ping_gateway_fallido]) :-
-    resultado(Host, asignacion_ip, valida),
+             ping_gateway_fallido,
+             ruta_activa_al_gateway]) :-
+
     resultado(Host, ping_vecino_local, correcto),
-    resultado(Host, ping_gateway, fallido).
+    gateway_no_responde_con_ruta(Host).
 
 % 4.10 El paquete grande falla y se recibió un ICMP de fragmentación necesaria.
 % Esto indica una limitación de MTU del camino; no prueba por sí solo que PMTUD
