@@ -1,19 +1,19 @@
 """Funciones y constantes de presentación independientes de Tkinter.
 
-Este módulo mantiene los colores y el formato de los resultados en un solo
-lugar. Al no crear ventanas ni importar Tkinter, sus funciones pueden probarse
-automáticamente incluso en entornos sin servidor gráfico.
+Tiene los colores y el formato de los resultados. 
+Al no crear ventanas ni importar Tkinter, sus funciones pueden probarse
+automáticamente (incluso en entornos sin servidor gráfico).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-# Paleta solicitada para la interfaz.
+# Paleta para la interfaz.
 PURPLE = "#800080"
-MAUVE = "#E0B0FF"  # La escritura "#E0BOFF" contiene una O; en hexadecimal va 0.
+MAUVE = "#E0B0FF"  
 
-# Colores auxiliares para mantener contraste y separar las superficies.
+# Colores auxiliares para mantener contraste y separar las superficies
 BACKGROUND = MAUVE
 SURFACE = "#F9F0FF"
 SURFACE_ALT = "#F1DFFF"
