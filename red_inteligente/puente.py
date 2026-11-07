@@ -114,6 +114,16 @@ class RedInteligente:
         respuesta = self._consultar("api_capas_diagnostico(L)")
         return list(respuesta["L"])
 
+    def casos_ejemplo(self) -> list[str]:
+        """Devuelve los nombres de los escenarios predefinidos en Prolog."""
+        respuesta = self._consultar("api_casos_ejemplo(L)")
+        return list(respuesta["L"])
+
+    def cargar_caso(self, caso: str) -> None:
+        """Carga un escenario predefinido después de validarlo en Prolog."""
+        validar_nombre(caso, "caso")
+        self._consultar("api_cargar_caso(C)", C=caso)
+
     @staticmethod
     def _convertir_diagnosticos(respuesta: dict[str, Any]) -> list[dict[str, Any]]:
         return [
