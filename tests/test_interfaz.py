@@ -17,6 +17,7 @@ from red_inteligente.vista_modelo import (
     nombre_legible,
     valores_para_prueba,
     etiquetas_para_casos,
+    mensaje_sin_diagnosticos,
 )
 
 def test_paleta_visual_solicitada() -> None:
@@ -48,10 +49,22 @@ def test_valores_para_prueba_existente() -> None:
 def test_valores_para_prueba_desconocida() -> None:
     assert valores_para_prueba({}, "prueba_inexistente") == []
 
-def test_formatear_evidencias() -> None:
-    assert formatear_evidencias(
+def test_formatear_evidencias():
+    texto = formatear_evidencias(
         ["conectividad_ip_correcta", "resolucion_dns_fallida"]
-    ) == "• Conectividad ip correcta\n• Resolucion dns fallida"
+    )
+
+    assert "conectividad ip" in texto.lower()
+    assert "consulta dns falló" in texto.lower()
+
+def test_describir_observacion_ping_loopback_fallido():
+    from red_inteligente.vista_modelo import describir_observacion
+
+    texto = describir_observacion("ping_loopback", "fallido").lower()
+
+    assert "loopback" in texto
+    assert "pila tcp/ip" in texto
+    assert "icmp" in texto
 
 def test_formatear_evidencias_vacias() -> None:
     assert "No se registraron evidencias" in formatear_evidencias([])
@@ -92,3 +105,12 @@ def test_etiquetas_para_escenarios() -> None:
         "Http 5xx": "http_5xx",
         "Ipv6 duplicada": "ipv6_duplicada",
     }
+
+def test_mensaje_sin_diagnosticos_no_asegura_que_toda_la_red_funcione():
+    texto = mensaje_sin_diagnosticos().lower()
+
+    assert "no se dedujeron fallas" in texto
+    assert "no garantiza" in texto
+    assert "todos los componentes de la red funcionen correctamente" in texto
+
+    assert "la red funciona correctamente" not in texto
