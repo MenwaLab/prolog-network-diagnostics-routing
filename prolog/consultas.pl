@@ -7,6 +7,7 @@
           [ api_dispositivos/1,
             api_enlaces/1,
             api_catalogo_pruebas/1,
+            api_observaciones/2,
             api_capas_diagnostico/1,
             api_casos_ejemplo/1,
             api_cargar_caso/1,
@@ -66,6 +67,15 @@ api_enlaces(Lista) :-
 % Catálogo que permite a la interfaz presentar valores válidos por prueba
 api_catalogo_pruebas(Lista) :-
     findall([Prueba, Valores], valores_validos(Prueba, Valores), Lista).
+
+% Devuelve todas las observaciones actualmente registradas para una computadora.
+% Formato: [[Prueba, Valor], ...]
+api_observaciones(HostTexto, Lista) :-
+    nombres_computadoras(Hosts),
+    texto_a_atomo(computadora, HostTexto, Hosts, Host),
+    findall([Prueba, Valor],
+            resultado(Host, Prueba, Valor),
+            Lista).
 
 api_capas_diagnostico(Capas) :-
     capas_diagnostico(Capas).
