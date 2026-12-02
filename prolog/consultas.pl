@@ -68,7 +68,7 @@ api_enlaces(Lista) :-
 api_catalogo_pruebas(Lista) :-
     findall([Prueba, Valores], valores_validos(Prueba, Valores), Lista).
 
-% Devuelve todas las observaciones actualmente registradas para una computadora.
+% Devuelve todas las observaciones actualmente registradas para una computadora
 % Formato: [[Prueba, Valor], ...]
 api_observaciones(HostTexto, Lista) :-
     nombres_computadoras(Hosts),

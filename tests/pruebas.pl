@@ -509,6 +509,15 @@ test(rechazar_escenario_desconocido,
 % API consumida por Python
 :- begin_tests(api).
 
+test(api_observaciones_devuelve_las_pruebas_registradas,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    api_registrar_resultado("pc1", "calidad_wifi", "regular"),
+    api_registrar_resultado("pc1", "throughput", "variable"),
+    api_observaciones("pc1", Lista),
+    assertion(Lista ==
+        [[calidad_wifi, regular],
+         [throughput, variable]]).
+
 test(api_dispositivos_devuelve_la_base,
      [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
     api_dispositivos(Lista),
