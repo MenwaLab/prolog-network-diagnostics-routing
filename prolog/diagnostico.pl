@@ -103,6 +103,13 @@ diagnostico(Host, duplex_mismatch, posible,
     resultado(Host, throughput, bajo).
 
 % 4. CAPA DE RED
+% 4.0 Un fallo de loopback puede indicar un problema en la pila TCP/IP local.
+% No demuestra por sí solo una avería física, porque también puede existir
+% un bloqueo de ICMP u otro problema de configuración local
+
+diagnostico(Host, posible_problema_pila_tcp_ip_local, posible,
+            [ping_loopback_fallido]) :-
+    resultado(Host, ping_loopback, fallido).
 
 % 4.1 La ruta al gateway existe en la topología, pero no está activa:
 diagnostico(Host, interrupcion_hacia_gateway, confirmado,
@@ -357,6 +364,7 @@ capa_diagnostico(duplex_mismatch, enlace).
 
 capa_diagnostico(interrupcion_hacia_gateway, red).
 capa_diagnostico(interrupcion_hacia_servidor, red).
+capa_diagnostico(posible_problema_pila_tcp_ip_local, red).
 capa_diagnostico(posible_problema_gateway, red).
 capa_diagnostico(posible_problema_configuracion_ip, red).
 capa_diagnostico(posible_problema_enrutamiento_externo, red).

@@ -1,8 +1,6 @@
 # prolog-network-diagnostics-routing
 
-A declarative network troubleshooting and route-planning prototype. The
-knowledge base, diagnostic rules, and path-search logic are written in
-SWI-Prolog. Python provides a small interface through Janus.
+A declarative network troubleshooting and route-planning prototype. The knowledge base, diagnostic rules, and path-search logic are written in SWI-Prolog. Python provides a small interface through Janus.
 
 ## Features
 
@@ -14,16 +12,15 @@ SWI-Prolog. Python provides a small interface through Janus.
 - Enumerate active simple paths and select the route with the lowest total cost.
 - Re-plan a route after a simulated link failure.
 - Run Prolog unit tests with PlUnit and Python tests with pytest.
+- Use a Tkinter desktop interface
 
 ## Requirements
 
 - SWI-Prolog 9.2 or later (the current stable release is recommended).
 - CPython 3.12.
 - A C compiler if pip needs to build the Janus extension from source.
-- Git.
 
-The Janus Python package is installed with pip, but SWI-Prolog itself must be
-installed separately and be discoverable as `swipl` on `PATH`. For installation
+The Janus Python package is installed with pip, but SWI-Prolog itself must be installed separately and be discoverable as `swipl` on `PATH`. For installation
 instructions for Windows, macOS, Ubuntu, and WSL2, see [`docs/installation.md`](docs/installation.md).
 
 ## Tools used
@@ -81,9 +78,7 @@ source .venv/bin/activate
 python -m red_inteligente.interfaz
 ```
 
-On WSL, a graphical display server is required. Windows 11 with WSLg is the
-recommended setup for the Tkinter window. If a graphical display is unavailable,
-run the Prolog demo and automated tests from the terminal instead.
+On WSL, a graphical display server is required. Windows 11 with WSLg is the recommended setup for the Tkinter window. If a graphical display is unavailable, run the Prolog demo and automated tests from the terminal instead.
 
 ## Run automated tests
 
@@ -93,11 +88,8 @@ bandit -r red_inteligente -ll
 pytest -v
 ```
 
-The Python integration tests require Janus and SWI-Prolog. The static Python tests
-can run independently.
+The Python integration tests require Janus and SWI-Prolog. The static Python tests can run independently.
 
 ## Project status and model limitations
 
-This is an academic prototype using a simulated topology and simulated test
-observations. It does not probe or reconfigure real network equipment. The route
-planner enumerates all simple paths, so its cost grows quickly on large graphs.
+This is an academic prototype using a simulated topology and simulated test observations. It does not probe or reconfigure real network equipment. The route planner enumerates all simple paths, so its cost grows quickly on large graphs.

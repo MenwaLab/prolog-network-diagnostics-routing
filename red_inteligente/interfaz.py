@@ -1,8 +1,8 @@
 """Interfaz gráfica Tkinter para el sistema de diagnóstico y rutas.
 
-La interfaz se ocupa de presentar datos y recoger selecciones. El conocimiento,
-las inferencias y la planificación siguen ejecutándose en SWI-Prolog a través
-del puente Janus definido en ``red_inteligente/puente.py``.
+Presentar datos y recoge selecciones. 
+El conocimiento,las inferencias y la planificación siguen ejecutándose en SWI-Prolog a través
+del puente Janus en ``red_inteligente/puente.py``.
 
 Ejecución desde la raíz del repositorio:
     python -m red_inteligente.interfaz
@@ -31,7 +31,11 @@ from red_inteligente.vista_modelo import (
     formatear_evidencias,
     formatear_plan,
     nombre_legible,
+    etiquetas_para_casos,
     valores_para_prueba,
+    describir_diagnostico,
+    describir_observacion,
+    mensaje_sin_diagnosticos,
 )
 
 
@@ -56,17 +60,18 @@ class AplicacionRed:
         ]
         self.catalogo = self.motor.catalogo_pruebas()
         self.capas = self.motor.capas_diagnostico()
+        self.casos = self.motor.casos_ejemplo()
         self.enlaces = self.motor.enlaces()
         self._diagnosticos_actuales: dict[str, dict[str, Any]] = {}
         self._enlaces_por_etiqueta: dict[str, tuple[str, str]] = {}
+        self._observaciones_actuales: dict[str, dict[str, str]] = {}
 
         self._configurar_estilos()
         self._crear_interfaz()
         self._actualizar_tabla_enlaces()
+        self._actualizar_tabla_observaciones()
 
-    # ------------------------------------------------------------------
-    # Tema visual: Purple #800080 y Mauve #E0B0FF.
-    # ------------------------------------------------------------------
+    # Tema visual: Purple #800080 y Mauve #E0B0FF
 
     def _configurar_estilos(self) -> None:
         estilo = ttk.Style(self.raiz)
@@ -276,18 +281,55 @@ class AplicacionRed:
             row=0, column=0, sticky="w", pady=(0, 9)
         )
         return tarjeta
-
-    # ------------------------------------------------------------------
+    
     # Pestaña de diagnóstico.
-    # ------------------------------------------------------------------
 
     def _crear_pestana_diagnostico(self) -> None:
         marco = self.pestana_diagnostico
         marco.columnconfigure(0, weight=1)
-        marco.rowconfigure(1, weight=1)
+        marco.rowconfigure(2, weight=1)
+
+        # Selector de escenarios definidos en pruebas_ejemplo.pl
+        tarjeta_escenario = self._crear_tarjeta(
+            marco, "Escenarios predefinidos"
+        )
+        tarjeta_escenario.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        formulario_escenario = ttk.Frame(
+            tarjeta_escenario, style="Card.TFrame"
+        )
+        formulario_escenario.grid(row=1, column=0, sticky="ew")
+        formulario_escenario.columnconfigure(1, weight=1)
+
+        ttk.Label(
+            formulario_escenario,
+            text="Escenario de prueba",
+            style="CardText.TLabel",
+        ).grid(row=0, column=0, sticky="w", padx=(0, 10), pady=6)
+
+        self._casos_por_etiqueta = etiquetas_para_casos(self.casos)
+        etiquetas_casos = list(self._casos_por_etiqueta.keys())
+        self.escenario = tk.StringVar(
+            value=nombre_legible(self.casos[0]) if self.casos else ""
+        )
+        self.combo_escenario = ttk.Combobox(
+            formulario_escenario,
+            textvariable=self.escenario,
+            values=etiquetas_casos,
+            state="readonly",
+            width=28,
+        )
+        self.combo_escenario.grid(
+            row=0, column=1, sticky="ew", padx=(0, 12), pady=6
+        )
+        ttk.Button(
+            formulario_escenario,
+            text="Cargar escenario y diagnosticar",
+            style="Accent.TButton",
+            command=self._cargar_escenario,
+        ).grid(row=0, column=2, sticky="e", pady=6)
 
         tarjeta = self._crear_tarjeta(marco, "Registrar observaciones")
-        tarjeta.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        tarjeta.grid(row=1, column=0, sticky="ew", pady=(0, 12))
         formulario = ttk.Frame(tarjeta, style="Card.TFrame")
         formulario.grid(row=1, column=0, sticky="ew")
         for columna in (1, 3):
@@ -306,6 +348,11 @@ class AplicacionRed:
             state="readonly",
             width=18,
         )
+        self.combo_host.bind(
+            "<<ComboboxSelected>>",
+            self._actualizar_tabla_observaciones,
+        )
+        
         self.combo_host.grid(row=0, column=1, sticky="ew", padx=(0, 18), pady=6)
 
         ttk.Label(formulario, text="Prueba", style="CardText.TLabel").grid(
@@ -370,8 +417,98 @@ class AplicacionRed:
             command=self._reiniciar,
         ).pack(side="right")
 
+        # Tabla con las observaciones almacenadas en Prolog.
+
+        ttk.Label(
+            tarjeta,
+            text="Observaciones registradas en esta sesión",
+            style="CardTitle.TLabel",
+        ).grid(row=3, column=0, sticky="w", pady=(12, 6))
+
+        self.estado_observaciones = tk.StringVar(
+            value="No hay observaciones registradas."
+        )
+
+        ttk.Label(
+            tarjeta,
+            textvariable=self.estado_observaciones,
+            style="CardText.TLabel",
+        ).grid(row=4, column=0, sticky="w", pady=(0, 6))
+
+        tabla_observaciones_marco = ttk.Frame(
+            tarjeta,
+            style="Card.TFrame",
+        )
+        tabla_observaciones_marco.grid(
+            row=5,
+            column=0,
+            sticky="nsew",
+        )
+
+        tabla_observaciones_marco.columnconfigure(0, weight=1)
+        tabla_observaciones_marco.rowconfigure(0, weight=1)
+
+        self.tabla_observaciones = ttk.Treeview(
+            tabla_observaciones_marco,
+            columns=("host", "prueba", "valor"),
+            show="headings",
+            selectmode="browse",
+            height=3,
+        )
+
+        self.tabla_observaciones.heading("host", text="Computadora")
+        self.tabla_observaciones.heading("prueba", text="Prueba")
+        self.tabla_observaciones.heading("valor", text="Resultado")
+
+        self.tabla_observaciones.column(
+            "host",
+            width=130,
+            anchor="center",
+        )
+
+        self.tabla_observaciones.column(
+            "prueba",
+            width=260,
+            anchor="w",
+        )
+
+        self.tabla_observaciones.column(
+            "valor",
+            width=180,
+            anchor="center",
+        )
+
+        barra_observaciones = ttk.Scrollbar(
+            tabla_observaciones_marco,
+            orient="vertical",
+            command=self.tabla_observaciones.yview,
+        )
+
+        self.tabla_observaciones.configure(
+            yscrollcommand=barra_observaciones.set
+        )
+
+        self.tabla_observaciones.grid(
+            row=0,
+            column=0,
+            sticky="nsew",
+        )
+
+        barra_observaciones.grid(
+            row=0,
+            column=1,
+            sticky="ns",
+        )
+
+        self.tabla_observaciones.bind(
+            "<<TreeviewSelect>>",
+            self._seleccionar_observacion,
+        )
+
+        tarjeta.rowconfigure(5, weight=1)
+
         resultados = self._crear_tarjeta(marco, "Resultados del motor de inferencia")
-        resultados.grid(row=1, column=0, sticky="nsew")
+        resultados.grid(row=2, column=0, sticky="nsew")
         resultados.columnconfigure(0, weight=1)
         resultados.rowconfigure(2, weight=1)
 
@@ -410,27 +547,165 @@ class AplicacionRed:
         )
 
         ttk.Label(
-            resultados, text="Evidencias", style="CardTitle.TLabel"
+            resultados, text="Interpretación y evidencias", style="CardTitle.TLabel"
         ).grid(row=3, column=0, sticky="w", pady=(12, 6))
         self.salida_evidencias = self._crear_area_texto(resultados, altura=4)
         self.salida_evidencias.grid(row=4, column=0, sticky="ew")
+
+    def _cargar_escenario(self) -> None:
+        """Carga un escenario Prolog, refresca la topología y diagnostica."""
+        etiqueta = self.escenario.get()
+        caso = self._casos_por_etiqueta.get(etiqueta)
+        if caso is None:
+            messagebox.showerror(
+                "Escenario inválido",
+                "Selecciona uno de los escenarios disponibles.",
+                parent=self.raiz,
+            )
+            return
+
+        try:
+            self.motor.cargar_caso(caso)
+            self._actualizar_tabla_observaciones()
+            self.capa.set("todas")
+            self._limpiar_tabla_diagnosticos()
+            self._mostrar_texto(self.salida_rutas, "")
+            self._actualizar_tabla_enlaces()
+            self._diagnosticar()
+            self.estado_general.set(
+                f"Escenario '{nombre_legible(caso)}' cargado desde Prolog."
+            )
+        except (ValueError, ErrorRed) as exc:
+            messagebox.showerror(
+                "No se pudo cargar el escenario", str(exc), parent=self.raiz
+            )
 
     def _actualizar_valores_prueba(self, _evento: object = None) -> None:
         valores = valores_para_prueba(self.catalogo, self.prueba.get())
         self.combo_valor.configure(values=valores)
         self.valor.set(valores[0] if valores else "")
 
-    def _registrar_prueba(self) -> None:
+    def _actualizar_tabla_observaciones(self, _evento: object = None,) -> None:
+        """Actualiza la tabla con las observaciones almacenadas en Prolog."""
+
+        if not hasattr(self, "tabla_observaciones"):
+            return
+
+        if not self.host.get():
+            return
+
+        # Eliminar las filas que se mostraban anteriormente
+        for elemento in self.tabla_observaciones.get_children():
+            self.tabla_observaciones.delete(elemento)
+
+        self._observaciones_actuales.clear()
+
         try:
-            self.motor.registrar_resultado(
-                self.host.get(), self.prueba.get(), self.valor.get()
-            )
-            self.estado_general.set(
-                f"Observación registrada: {self.host.get()} / "
-                f"{self.prueba.get()} = {self.valor.get()}."
-            )
+            observaciones = self.motor.observaciones(self.host.get())
+
         except (ValueError, ErrorRed) as exc:
-            messagebox.showerror("No se pudo registrar", str(exc), parent=self.raiz)
+            self.estado_observaciones.set(
+                "No se pudieron consultar las observaciones registradas."
+            )
+            self.estado_general.set(str(exc))
+            return
+
+        if not observaciones:
+            self.estado_observaciones.set(
+                "No hay observaciones registradas para esta computadora."
+            )
+            return
+
+        self.estado_observaciones.set(
+            f"{len(observaciones)} observación(es) registrada(s)."
+        )
+
+        for indice, observacion in enumerate(observaciones):
+
+            identificador = f"observacion_{indice}"
+
+            self._observaciones_actuales[identificador] = observacion
+
+            self.tabla_observaciones.insert(
+                "",
+                "end",
+                iid=identificador,
+                values=(
+                    self.host.get(),
+                    nombre_legible(observacion["prueba"]),
+                    nombre_legible(observacion["valor"]),
+                ),
+            )
+
+    def _seleccionar_observacion(self, _evento: object = None,) -> None:
+        """Muestra la explicación de la observación seleccionada en la tabla."""
+
+        seleccion = self.tabla_observaciones.selection()
+
+        if not seleccion:
+            return
+
+        observacion = self._observaciones_actuales.get(seleccion[0])
+
+        if observacion is None:
+            return
+
+        prueba = observacion["prueba"]
+        valor = observacion["valor"]
+
+        texto = (
+            f"Observación: {nombre_legible(prueba)} = "
+            f"{nombre_legible(valor)}\n\n"
+            f"Interpretación:\n"
+            f"{describir_observacion(prueba, valor)}"
+        )
+
+        self._mostrar_texto(self.salida_evidencias, texto)
+
+    def _registrar_prueba(self) -> None:
+        """Registra una observación y actualiza el historial visible."""
+
+        try:
+            host = self.host.get()
+            prueba = self.prueba.get()
+            valor = self.valor.get()
+
+            self.motor.registrar_resultado(
+                host,
+                prueba,
+                valor,
+            )
+
+            # Refrescar la tabla con lo que realmente tiene Prolog
+            self._actualizar_tabla_observaciones()
+
+            # Los diagnósticos anteriores podrían haber quedado desactualizados
+            self._limpiar_tabla_diagnosticos()
+
+            self.estado_general.set(
+                f"Observación registrada: {host} / "
+                f"{prueba} = {valor}."
+            )
+
+            # Mostrar la explicación de la nueva observación
+            texto = (
+                f"Observación registrada: {nombre_legible(prueba)} = "
+                f"{nombre_legible(valor)}\n\n"
+                f"Interpretación:\n"
+                f"{describir_observacion(prueba, valor)}"
+            )
+
+            self._mostrar_texto(
+                self.salida_evidencias,
+                texto,
+            )
+
+        except (ValueError, ErrorRed) as exc:
+            messagebox.showerror(
+                "No se pudo registrar",
+                str(exc),
+                parent=self.raiz,
+            )
 
     def _diagnosticar(self) -> None:
         try:
@@ -457,18 +732,31 @@ class AplicacionRed:
                 )
 
             if resultados:
+
                 self.estado_general.set(
                     f"Prolog dedujo {len(resultados)} conclusión(es) para "
                     f"{self.host.get()}."
                 )
+
+                # Seleccionar automáticamente el primer diagnóstico para que
+                # su explicación y evidencias aparezcan sin otro click
+                elementos = self.tabla_diagnosticos.get_children()
+
+                if elementos:
+                    self.tabla_diagnosticos.selection_set(elementos[0])
+                    self.tabla_diagnosticos.focus(elementos[0])
+                    self._seleccionar_diagnostico()
+
             else:
+
                 self.estado_general.set(
-                    "No hay diagnósticos deducibles con las observaciones actuales."
+                    "Análisis completado: no se dedujeron fallas con "
+                    "las observaciones actuales."
                 )
+
                 self._mostrar_texto(
                     self.salida_evidencias,
-                    "No hay conclusiones para mostrar. Registra más pruebas o "
-                    "cambia el filtro de categoría.",
+                    mensaje_sin_diagnosticos(),
                 )
         except (ValueError, ErrorRed) as exc:
             messagebox.showerror("Error de diagnóstico", str(exc), parent=self.raiz)
@@ -479,23 +767,38 @@ class AplicacionRed:
         self._diagnosticos_actuales.clear()
         self._mostrar_texto(self.salida_evidencias, "")
 
-    def _seleccionar_diagnostico(self, _evento: object = None) -> None:
+    def _seleccionar_diagnostico(self, _evento: object = None,) -> None:
+        """Muestra la interpretación del diagnóstico y sus evidencias."""
+
         seleccion = self.tabla_diagnosticos.selection()
+
         if not seleccion:
             return
+
         item = self._diagnosticos_actuales.get(seleccion[0])
+
         if item is None:
             return
-        texto = (
-            f"Conclusión: {nombre_legible(item['falla'])}\n"
-            f"Nivel: {nombre_legible(item['nivel'])}\n\n"
-            f"{formatear_evidencias(item['evidencias'])}"
-        )
-        self._mostrar_texto(self.salida_evidencias, texto)
 
-    # ------------------------------------------------------------------
-    # Pestaña de planificación de rutas.
-    # ------------------------------------------------------------------
+        falla = item["falla"]
+        nivel = item["nivel"]
+        evidencias = item["evidencias"]
+
+        texto = (
+            f"Diagnóstico: {nombre_legible(falla)}\n\n"
+            f"Interpretación:\n"
+            f"{describir_diagnostico(falla)}\n\n"
+            f"Nivel de evidencia: {nombre_legible(nivel)}\n\n"
+            f"Evidencias que activaron esta regla:\n"
+            f"{formatear_evidencias(evidencias)}"
+        )
+
+        self._mostrar_texto(
+            self.salida_evidencias,
+            texto,
+        )
+
+    # Pestaña de planificación de rutas
 
     def _crear_pestana_rutas(self) -> None:
         marco = self.pestana_rutas
@@ -682,13 +985,12 @@ class AplicacionRed:
         except (ValueError, ErrorRed) as exc:
             messagebox.showerror("Error de planificación", str(exc), parent=self.raiz)
 
-    # ------------------------------------------------------------------
-    # Reinicio coordinado de las observaciones y los estados de enlaces.
-    # ------------------------------------------------------------------
+    # Reinicio coordinado de las observaciones y los estados de enlaces
 
     def _reiniciar(self) -> None:
         try:
             self.motor.reiniciar()
+            self._actualizar_tabla_observaciones()
             self._limpiar_tabla_diagnosticos()
             self._mostrar_texto(self.salida_rutas, "")
             self._actualizar_tabla_enlaces()
@@ -723,7 +1025,6 @@ def main() -> None:
         return
 
     raiz.mainloop()
-
 
 if __name__ == "__main__":
     main()
