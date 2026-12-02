@@ -179,3 +179,38 @@ def test_los_once_escenarios_generan_los_diagnosticos_esperados(
     resultados = motor.diagnosticar("pc1")
     fallas_obtenidas = {item["falla"] for item in resultados}
     assert fallas_obtenidas == fallas_esperadas
+
+    def test_observaciones_diferentes_se_acumulan(motor):
+        motor.registrar_resultado("pc1", "calidad_wifi", "regular")
+        motor.registrar_resultado("pc1", "throughput", "variable")
+
+        fallas = {
+            item["falla"]
+            for item in motor.diagnosticar("pc1")
+        }
+
+        assert "interferencia_wifi" in fallas
+
+
+def test_nueva_observacion_reemplaza_la_anterior(motor):
+    motor.registrar_resultado("pc1", "dad", "conflicto")
+    assert "ipv6_duplicada" in {
+        item["falla"] for item in motor.diagnosticar("pc1")
+    }
+
+    motor.registrar_resultado("pc1", "dad", "sin_conflicto")
+
+    assert "ipv6_duplicada" not in {
+        item["falla"] for item in motor.diagnosticar("pc1")
+    }
+
+def test_observaciones_devuelve_las_pruebas_registradas(motor):
+    motor.registrar_resultado("pc1", "calidad_wifi", "regular")
+    motor.registrar_resultado("pc1", "throughput", "variable")
+
+    observaciones = motor.observaciones("pc1")
+
+    assert observaciones == [
+        {"prueba": "calidad_wifi", "valor": "regular"},
+        {"prueba": "throughput", "valor": "variable"},
+    ]
