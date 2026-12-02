@@ -109,6 +109,20 @@ class RedInteligente:
         respuesta = self._consultar("api_catalogo_pruebas(L)")
         return {prueba: list(valores) for prueba, valores in respuesta["L"]}
 
+    def observaciones(self, host: str) -> list[dict[str, Any]]:
+        """Devuelve las observaciones registradas para una computadora."""
+        validar_nombre(host, "host")
+
+        respuesta = self._consultar(
+            "api_observaciones(H, L)",
+            H=host,
+        )
+
+        return [
+            {"prueba": prueba, "valor": valor}
+            for prueba, valor in respuesta["L"]
+    ]
+
     def capas_diagnostico(self) -> list[str]:
         """Devuelve las capas en las que se clasifican los diagnósticos."""
         respuesta = self._consultar("api_capas_diagnostico(L)")
