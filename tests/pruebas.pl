@@ -164,6 +164,18 @@ test(sin_pruebas_no_se_deduce_falla,
     fallas(pc1, Lista),
     assertion(Lista == []).
 
+test(diagnostico_loopback_fallido,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, ping_loopback, fallido),
+    diagnostico(pc1, posible_problema_pila_tcp_ip_local,
+                posible, Evidencias),
+    assertion(Evidencias == [ping_loopback_fallido]).
+
+test(loopback_correcto_no_diagnostica_fallo_local,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, ping_loopback, correcto),
+    \+ tiene_falla(pc1, posible_problema_pila_tcp_ip_local).
+
 % Capa Física
 test(diagnostico_falla_fisica,
      [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
@@ -567,4 +579,55 @@ test(api_reiniciar_limpia_datos_dinamicos,
     enlaces_caidos([]),
     \+ resultado(_, _, _).
 
+test(loopback_correcto_no_deduce_falla,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, ping_loopback, correcto),
+    fallas(pc1, Lista),
+    assertion(Lista == []).
+
+test(loopback_fallido_no_se_confunde_con_falla_fisica,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, ping_loopback, fallido),
+    \+ tiene_falla(pc1, falla_fisica_enlace).
+
+test(dad_sin_conflicto_no_diagnostica_ipv6_duplicada,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, dad, sin_conflicto),
+    \+ tiene_falla(pc1, ipv6_duplicada).
+
+test(actualizar_dad_elimina_conflicto_anterior,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, dad, conflicto),
+    tiene_falla(pc1, ipv6_duplicada),
+    registrar_resultado(pc1, dad, sin_conflicto),
+    \+ tiene_falla(pc1, ipv6_duplicada).
+
+test(throughput_variable_sin_calidad_wifi_regular_no_diagnostica,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, throughput, variable),
+    \+ tiene_falla(pc1, interferencia_wifi).
+
+test(throughput_variable_con_wifi_regular_diagnostica,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_resultado(pc1, calidad_wifi, regular),
+    registrar_resultado(pc1, throughput, variable),
+    tiene_falla(pc1, interferencia_wifi).
+
+test(ruta_pc1_a_si_mismo,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    mejor_ruta(pc1, pc1, Camino, Coste),
+    assertion(Camino == [pc1]),
+    assertion(Coste =:= 0).
 :- end_tests(api).
+
+test(pc1_a_r3_sin_ruta_activa,
+     [setup(reiniciar_estados), cleanup(reiniciar_estados)]) :-
+    registrar_estado_enlace(sw1, r1, caido),
+    registrar_estado_enlace(r1, r2, caido),
+    registrar_estado_enlace(r3, r2, caido),
+    registrar_estado_enlace(r2, dns1, caido),
+    plan_contingencia(pc1, r3, Estado, Base, CosteBase, Actual, _),
+    assertion(Estado == sin_ruta),
+    assertion(Base == [pc1, sw1, r1, r3]),
+    assertion(CosteBase =:= 5),
+    assertion(Actual == []).
